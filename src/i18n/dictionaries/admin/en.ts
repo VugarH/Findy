@@ -103,6 +103,7 @@ const adminEn = {
     vsPrevious: "vs previous period",
     empty: "No data yet.",
     emptySearchesHint: "What people looked for and we don't have: ideas for stores to add.",
+    wantedBrandsHint: "People who searched for these brands, even when the search found other things. A brand leaves the list once we have its products. The same person counts again on another day.",
     privacy: "Visitors are counted without cookies and without storing IP addresses: an anonymous id that changes every day. Detailed events are kept 90 days; daily totals are kept for good.",
     tiles: {
       visitors: "Visitors",
@@ -125,6 +126,7 @@ const adminEn = {
       topPages: "Top pages",
       topSearches: "Top searches",
       emptySearches: "Searches with no results",
+      wantedBrands: "Brands people want, but we don’t have",
       sources: "Where visitors come from",
       devices: "Devices",
       languages: "Languages",

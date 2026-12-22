@@ -8,9 +8,11 @@ export interface DealSignals {
   trustScore: number;
   deliveryMaxDays: number;
   isLowest: boolean;
+  /** A brand most shoppers recognise (config/well-known-brands.ts). */
+  wellKnownBrand: boolean;
 }
 
-const WEIGHTS = { discount: 45, vsNextBest: 15, trust: 15, delivery: 10, lowest: 15 } as const;
+const WEIGHTS = { discount: 45, vsNextBest: 10, trust: 5, delivery: 10, lowest: 15, brand: 15 } as const;
 const TOP_DEAL_SCORE = 70;
 
 /**
@@ -18,12 +20,13 @@ const TOP_DEAL_SCORE = 70;
  * number is made, only that higher means a better deal.
  */
 export function scoreDeal(signals: DealSignals): number {
-  const discount = clamp01(signals.realDiscountPct / 40) * WEIGHTS.discount;
+  const discount = discountFactor(signals.realDiscountPct) * WEIGHTS.discount;
   const vsNextBest = clamp01(signals.vsNextBestPct / 25) * WEIGHTS.vsNextBest;
   const trust = clamp01((signals.trustScore - 50) / 50) * WEIGHTS.trust;
   const delivery = deliveryFactor(signals.deliveryMaxDays) * WEIGHTS.delivery;
   const lowest = signals.isLowest ? WEIGHTS.lowest : 0;
-  return Math.round(discount + vsNextBest + trust + delivery + lowest);
+  const brand = signals.wellKnownBrand ? WEIGHTS.brand : 0;
+  return Math.round(discount + vsNextBest + trust + delivery + lowest + brand);
 }
 
 export function badgesFor(signals: DealSignals, score: number): DealBadge[] {
@@ -32,6 +35,14 @@ export function badgesFor(signals: DealSignals, score: number): DealBadge[] {
   if (score >= TOP_DEAL_SCORE) badges.push("top_deal");
   if (signals.deliveryMaxDays <= 3) badges.push("fast_delivery");
   return badges;
+}
+
+/**
+ * Most of the points come by 40 %, the rest up to 75 %, so −70 % still beats
+ * −40 %. Beyond that it is usually a leftover size or an old collection.
+ */
+function discountFactor(pct: number): number {
+  return clamp01(pct / 40) * 0.75 + clamp01((pct - 40) / 35) * 0.25;
 }
 
 function deliveryFactor(maxDays: number): number {

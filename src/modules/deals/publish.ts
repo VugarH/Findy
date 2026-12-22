@@ -5,6 +5,7 @@ import { deals, freshDeals, offers } from "@/db/schema";
 import { classifyProducts } from "@/modules/catalog/classify";
 import { loadMarket } from "@/modules/pricing/fx";
 import { buildDeals } from "./build";
+import { bumpCatalogVersion } from "./catalog-version";
 
 /**
  * Keeping the published deals in step with changes made outside the daily
@@ -34,6 +35,7 @@ export async function withdrawProductDeals(productIds: string[]): Promise<void> 
   if (productIds.length === 0) return;
   await db.delete(deals).where(inArray(deals.productId, productIds));
   await db.delete(freshDeals).where(inArray(freshDeals.productId, productIds));
+  await bumpCatalogVersion();
 }
 
 /** Takes a store's offers off the deal pages right away. Its products may return with another store's offer after publishDeals. */
@@ -41,6 +43,7 @@ export async function withdrawSupplierDeals(supplierId: string): Promise<void> {
   const storeOffers = db.select({ id: offers.id }).from(offers).where(eq(offers.supplierId, supplierId));
   await db.delete(deals).where(inArray(deals.offerId, storeOffers));
   await db.delete(freshDeals).where(inArray(freshDeals.offerId, storeOffers));
+  await bumpCatalogVersion();
 }
 
 /** Copies a product's new placement to its published deal, so filters and category pages agree at once. */
@@ -53,4 +56,5 @@ export async function patchProductDeals(
   if (placement.categorySlug) {
     await db.update(freshDeals).set({ categorySlug: placement.categorySlug }).where(inArray(freshDeals.productId, productIds));
   }
+  await bumpCatalogVersion();
 }

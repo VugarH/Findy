@@ -101,6 +101,7 @@ const adminAz: AdminDictionary = {
     vsPrevious: "əvvəlki dövrlə müqayisədə",
     empty: "Hələ məlumat yoxdur.",
     emptySearchesHint: "İnsanların axtarıb tapmadığı şeylər: hansı mağazaları əlavə etmək barədə fikirlər.",
+    wantedBrandsHint: "Bu brendləri axtaranlar. Axtarış başqa nəticələr tapsa belə sayılır; brendin məhsulları əlavə olunanda siyahıdan çıxır. Eyni adam başqa gün yenidən sayılır.",
     privacy: "Ziyarətçilər cookie olmadan və IP ünvanı saxlanılmadan sayılır: hər gün dəyişən anonim id. Təfərrüatlı hadisələr 90 gün, gündəlik yekunlar isə həmişəlik saxlanılır.",
     tiles: {
       visitors: "Ziyarətçilər",
@@ -123,6 +124,7 @@ const adminAz: AdminDictionary = {
       topPages: "Ən çox baxılan səhifələr",
       topSearches: "Ən çox axtarılanlar",
       emptySearches: "Nəticəsiz axtarışlar",
+      wantedBrands: "İstənilən, amma bizdə olmayan brendlər",
       sources: "Ziyarətçilər haradan gəlir",
       devices: "Cihazlar",
       languages: "Dillər",

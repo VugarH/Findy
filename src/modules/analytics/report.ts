@@ -1,6 +1,8 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { dailyStats } from "@/db/schema";
+import { wantedBrandIn, type WantedBrand } from "@/config/wanted-brands";
+import { missingBrands } from "@/modules/search/wanted";
 import type { MarketConfig } from "@/config/markets";
 import { marketDay } from "@/modules/digest/pick";
 
@@ -62,6 +64,8 @@ export interface AnalyticsReport {
   topPages: Ranked[];
   topSearches: Ranked[];
   emptySearches: Ranked[];
+  /** Searches for well-known brands we have nothing from (config/wanted-brands.ts). */
+  wantedBrands: Ranked[];
   sources: Ranked[];
   devices: Ranked[];
   languages: Ranked[];
@@ -188,6 +192,26 @@ async function rankings(first: string, last: string, timeZone: string, localePat
   };
 }
 
+/**
+ * People per wanted brand that is still missing. These searches often find
+ * something (words that merely contain the name), so "no results" misses them.
+ */
+async function wantedBrandSearches(market: MarketConfig, first: string, last: string): Promise<Ranked[]> {
+  const { within } = window(first, last, market.timeZone);
+  const rows = await db.execute<{ visitor: string; query: string }>(sql`
+    select distinct visitor_id as visitor, lower(trim(query)) as query
+    from site_events where type = 'search' and ${within(sql`created_at`)}`);
+  const people = new Map<WantedBrand, Set<string>>();
+  for (const row of rows) {
+    const brand = wantedBrandIn(row.query ?? "");
+    if (brand) people.set(brand, (people.get(brand) ?? new Set()).add(row.visitor));
+  }
+  const missing = await missingBrands(market, [...people.keys()]);
+  return missing
+    .map((brand) => ({ label: brand.name, value: people.get(brand)!.size }))
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+}
+
 export async function getAnalyticsReport(
   market: MarketConfig,
   period: AnalyticsPeriod,
@@ -196,13 +220,14 @@ export async function getAnalyticsReport(
 ): Promise<AnalyticsReport> {
   const days = dayRange(marketDay(now, market.timeZone), period);
   const before = dayRange(new Date(Date.parse(`${days[0]}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10), period);
-  const [totals, previous, daily, ranks] = await Promise.all([
+  const [totals, previous, daily, ranks, wantedBrands] = await Promise.all([
     totalsFor(days[0], days.at(-1)!, market.timeZone),
     totalsFor(before[0], before.at(-1)!, market.timeZone),
     dailySeries(days, market.timeZone),
     rankings(days[0], days.at(-1)!, market.timeZone, localePath),
+    wantedBrandSearches(market, days[0], days.at(-1)!),
   ]);
-  return { days, totals, previous, daily, ...ranks };
+  return { days, totals, previous, daily, ...ranks, wantedBrands };
 }
 
 /**

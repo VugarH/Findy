@@ -123,6 +123,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/[
         <RankedList title={s.lists.topPages} rows={report.topPages} value={s.columns.views} extra={s.columns.visitors} empty={s.empty} />
         <RankedList title={s.lists.topSearches} rows={report.topSearches} value={s.columns.people} extra={s.columns.results} empty={s.empty} />
         <RankedList title={s.lists.emptySearches} intro={s.emptySearchesHint} rows={report.emptySearches} value={s.columns.people} empty={s.empty} />
+        <RankedList title={s.lists.wantedBrands} intro={s.wantedBrandsHint} rows={report.wantedBrands} value={s.columns.people} empty={s.empty} />
         <RankedList title={s.lists.sources} rows={report.sources} value={s.columns.visitors} empty={s.empty} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <RankedList title={s.lists.devices} rows={report.devices.map((row) => ({ ...row, label: s.devices[row.label as keyof typeof s.devices] ?? row.label }))} value={s.columns.visitors} empty={s.empty} />

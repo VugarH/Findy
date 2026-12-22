@@ -7,7 +7,7 @@ import { getI18n } from "@/i18n/server";
 import { fmt } from "@/i18n/format";
 import { filterParams, filterQuery, PAGE_SIZE_COOKIE, PAGE_SIZES, parseDealFilters, type RawSearchParams } from "@/modules/deals/filters";
 import { withPageSizeCookie } from "@/modules/deals/page-size";
-import { getDealFacets, listDeals } from "@/modules/deals/queries";
+import { cachedDealFacets, cachedDeals } from "@/modules/deals/cached";
 import { getFilterSwitches } from "@/modules/settings/service";
 import { FollowButton } from "@/components/follows/follow-button";
 import { ButtonLink } from "@/components/ui/button";
@@ -38,8 +38,8 @@ export async function DealsExplorer({ title, subtitle, searchParams, basePath, l
   const showCategory = !lockedCategory && switches.category;
 
   const [{ items, total }, facets] = await Promise.all([
-    listDeals(market, filters),
-    getDealFacets(market, filters.category, filters.stores),
+    cachedDeals(market, filters),
+    cachedDealFacets(market, filters.category, filters.stores),
   ]);
 
   const pages = Math.max(1, Math.ceil(total / filters.size));

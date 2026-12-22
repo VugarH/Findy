@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
+import { bumpCatalogVersion } from "@/modules/deals/catalog-version";
 import { deals, notifications, offers, orderRequests, priceWatches, products } from "@/db/schema";
 
 /**
@@ -114,6 +115,7 @@ export async function mergeProducts(
         .set({ imageUrl: target.imageUrl ?? source.imageUrl, gtin: target.gtin ?? source.gtin, updatedAt: new Date() })
         .where(eq(products.id, targetId));
     }
+    await bumpCatalogVersion(tx);
     return { ok: true, movedOffers: moved.length } as const;
   });
 }

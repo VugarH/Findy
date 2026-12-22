@@ -6,6 +6,7 @@ import { loadProductsWithOffers } from "@/modules/catalog/offer-view";
 import { usableImage } from "@/config/images";
 import { storeDiscount, summarizeProduct } from "@/modules/catalog/summary";
 import { inStockSizeKeys } from "@/modules/suppliers/sizes";
+import { bumpCatalogVersion } from "./catalog-version";
 import { offerFreshDrop } from "./fresh-drop";
 
 const INSERT_BATCH = 1000;
@@ -90,6 +91,7 @@ export async function buildDeals(market: MarketConfig, runId: string, now: Date)
     for (let i = 0; i < freshRows.length; i += INSERT_BATCH) {
       await tx.insert(freshDeals).values(freshRows.slice(i, i + INSERT_BATCH));
     }
+    await bumpCatalogVersion(tx);
   });
 
   return rows.length;

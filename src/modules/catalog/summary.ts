@@ -1,4 +1,5 @@
 import type { MarketConfig } from "@/config/markets";
+import { isWellKnownBrand } from "@/config/well-known-brands";
 import { badgesFor, scoreDeal, type DealBadge } from "@/modules/deals/scoring";
 import type { OfferView, ProductWithOffers } from "./offer-view";
 
@@ -39,7 +40,7 @@ export function summarizeProduct(entry: ProductWithOffers, market: MarketConfig)
   // Colour variants from the same store are not competition for each other.
   const nextBestElsewhere = available.find((offer) => offer.supplier.id !== best.supplier.id);
 
-  return { best, bestLocal, bestGlobal, offerCount: available.length, deal: judgeDeal(best, nextBestElsewhere, market) };
+  return { best, bestLocal, bestGlobal, offerCount: available.length, deal: judgeDeal(best, nextBestElsewhere, market, isWellKnownBrand(entry.product.brand)) };
 }
 
 /** Unverified store claims rank below verified discounts of the same size. */
@@ -89,7 +90,7 @@ function discountBasis(offer: OfferView, market: MarketConfig): DiscountBasis | 
   return storeClaim;
 }
 
-function judgeDeal(best: OfferView, nextBest: OfferView | undefined, market: MarketConfig): DealVerdict | null {
+function judgeDeal(best: OfferView, nextBest: OfferView | undefined, market: MarketConfig, wellKnownBrand: boolean): DealVerdict | null {
   const basis = discountBasis(best, market);
   if (!basis || basis.discountBasisPct < market.deals.minRealDiscountPct) return null;
   const { usualLandedMinor, discountBasisPct, verified: hasHistory } = basis;
@@ -104,6 +105,7 @@ function judgeDeal(best: OfferView, nextBest: OfferView | undefined, market: Mar
     trustScore: best.supplier.trustScore,
     deliveryMaxDays: best.delivery.max,
     isLowest: hasHistory && best.verdict !== null && best.verdict.isLowest,
+    wellKnownBrand,
   };
   const factor = hasHistory ? 1 : basis.standing ? STANDING_CLAIM_SCORE_FACTOR : STORE_CLAIM_SCORE_FACTOR;
   const score = Math.round(scoreDeal(signals) * factor);

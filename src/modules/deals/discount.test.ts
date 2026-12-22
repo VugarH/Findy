@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { verifyDiscount } from "./discount";
+import { isWellKnownBrand } from "@/config/well-known-brands";
 import { scoreDeal } from "./scoring";
 
 describe("verifyDiscount", () => {
@@ -30,12 +31,26 @@ describe("verifyDiscount", () => {
 
 describe("scoreDeal", () => {
   it("ranks a deeper, verified discount higher", () => {
-    const base = { vsNextBestPct: 5, trustScore: 85, deliveryMaxDays: 2, isLowest: false };
+    const base = { vsNextBestPct: 5, trustScore: 85, deliveryMaxDays: 2, isLowest: false, wellKnownBrand: false };
     expect(scoreDeal({ ...base, realDiscountPct: 30 })).toBeGreaterThan(scoreDeal({ ...base, realDiscountPct: 10 }));
   });
 
   it("stays within 0–100", () => {
-    const score = scoreDeal({ realDiscountPct: 90, vsNextBestPct: 90, trustScore: 100, deliveryMaxDays: 1, isLowest: true });
+    const score = scoreDeal({ realDiscountPct: 90, vsNextBestPct: 90, trustScore: 100, deliveryMaxDays: 1, isLowest: true, wellKnownBrand: true });
     expect(score).toBe(100);
+  });
+
+  it("tells big discounts apart", () => {
+    const base = { vsNextBestPct: 0, trustScore: 86, deliveryMaxDays: 20, isLowest: true, wellKnownBrand: false };
+    const scores = [40, 50, 60, 70].map((realDiscountPct) => scoreDeal({ ...base, realDiscountPct }));
+    expect(scores).toEqual([...new Set(scores)].sort((a, b) => a - b));
+  });
+
+  it("ranks a well-known brand above an unknown one with a somewhat bigger discount", () => {
+    const base = { vsNextBestPct: 0, trustScore: 86, deliveryMaxDays: 20, isLowest: true };
+    const known = scoreDeal({ ...base, realDiscountPct: 40, wellKnownBrand: isWellKnownBrand("ADIDAS") });
+    expect(known).toBeGreaterThan(scoreDeal({ ...base, realDiscountPct: 60, wellKnownBrand: isWellKnownBrand("Big Agnes") }));
+    expect(isWellKnownBrand("Levi’s") && isWellKnownBrand("KIĞILI")).toBe(true);
+    expect(isWellKnownBrand(null)).toBe(false);
   });
 });

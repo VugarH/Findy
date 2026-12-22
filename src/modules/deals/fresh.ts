@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
 import { freshDeals, offers, products, suppliers } from "@/db/schema";
 import type { CategorySlug } from "@/config/categories";
@@ -21,6 +21,18 @@ const FRESH_ORDER: Record<FreshSort, SQL[]> = {
   newest: [desc(freshDeals.fromOn), desc(freshDeals.dropPct)],
 };
 
+/**
+ * In rounds: every store's and brand's biggest drop, then the second ones, and
+ * so on. A short row then shows as many stores as it has places, instead of one
+ * brand's sale; a brand sold by several stores counts once per round too.
+ */
+function mixedOrder(): SQL[] {
+  const rankWithin = (group: SQL) =>
+    sql`row_number() over (partition by ${group} order by ${freshDeals.dropPct} desc, ${freshDeals.fromOn} desc, ${freshDeals.productId})`;
+  const brand = sql`coalesce(nullif(lower(trim(${products.brand})), ''), ${freshDeals.productId}::text)`;
+  return [asc(sql`greatest(${rankWithin(sql`${offers.supplierId}`)}, ${rankWithin(brand)})`), ...FRESH_ORDER.drop];
+}
+
 /** Live fresh drops of a market (their offer still confirmed by the store), optionally in some categories and stores and matching a search. */
 function liveFresh(market: MarketConfig, categories?: CategorySlug[], query?: string, stores?: string[]) {
   return and(
@@ -34,12 +46,12 @@ function liveFresh(market: MarketConfig, categories?: CategorySlug[], query?: st
 
 /**
  * Verified discounts ("fresh" drops, modules/deals/fresh-drop.ts), biggest drop
- * first unless another order is chosen. Cards are built from current offers, like
+ * first unless another order is chosen (`mixStores` for short rows). Cards are built from current offers, like
  * the product page, since many of these are not in the deals table.
  */
 export async function listFreshDeals(
   market: MarketConfig,
-  options: { categories?: CategorySlug[]; stores?: string[]; query?: string; sort?: FreshSort; limit: number; offset?: number },
+  options: { categories?: CategorySlug[]; stores?: string[]; query?: string; sort?: FreshSort; mixStores?: boolean; limit: number; offset?: number },
 ): Promise<ProductCardData[]> {
   const rows = await db
     .select({
@@ -53,7 +65,7 @@ export async function listFreshDeals(
     .innerJoin(offers, eq(freshDeals.offerId, offers.id))
     .innerJoin(products, eq(freshDeals.productId, products.id))
     .where(liveFresh(market, options.categories, options.query, options.stores))
-    .orderBy(...FRESH_ORDER[options.sort ?? "drop"], freshDeals.productId)
+    .orderBy(...(options.mixStores ? mixedOrder() : FRESH_ORDER[options.sort ?? "drop"]), freshDeals.productId)
     .limit(options.limit)
     .offset(options.offset ?? 0);
   if (rows.length === 0) return [];

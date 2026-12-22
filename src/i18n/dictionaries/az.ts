@@ -50,6 +50,8 @@ const az: Dictionary = {
     searchInstead: "Bunun əvəzinə “{query}” axtar",
     resultsFor: "“{query}” üzrə nəticələr",
     catalogCount: "Kataloqumuzda {count} məhsul",
+    brandMissing: "{brand} hələ Findy-də yoxdur.",
+    brandMissingResults: "Aşağıda axtarışınıza oxşar nəticələr var.",
     noCatalog: "Kataloqumuzda hələ yoxdur",
     noCatalogHint: "Hazırda mağazaları sizin üçün yoxlayırıq.",
     liveTitle: "Canlı axtarış",

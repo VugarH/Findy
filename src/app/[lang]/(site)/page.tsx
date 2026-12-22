@@ -6,8 +6,7 @@ import { LOCALE_TAGS } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
 import { getPopularCoverage } from "@/modules/catalog/popular";
-import { countFreshDeals, listFreshDeals } from "@/modules/deals/fresh";
-import { getDealStats, listDeals } from "@/modules/deals/queries";
+import { cachedDeals, cachedDealStats, cachedFreshCount, cachedFreshDeals } from "@/modules/deals/cached";
 import { DealTicker } from "@/components/deals/deal-ticker";
 import { FeaturedDeal } from "@/components/deals/featured-deal";
 import { HeroDealCard } from "@/components/deals/hero-deal-card";
@@ -36,13 +35,13 @@ export default async function HomePage() {
   const { t, money, href, market, locale } = await getI18n();
 
   const [stats, top, lowest, popular, order, fresh, freshCount, features] = await Promise.all([
-    getDealStats(market),
-    listDeals(market, { sort: "best", limit: 9 }),
-    listDeals(market, { badge: "lowest_price", sort: "discount", limit: 4 }),
+    cachedDealStats(market),
+    cachedDeals(market, { sort: "best", limit: 9 }),
+    cachedDeals(market, { badge: "lowest_price", sort: "discount", limit: 4 }),
     getPopularCoverage(market),
     getDisplayOrder(),
-    listFreshDeals(market, { limit: FRESH_ON_HOME }),
-    countFreshDeals(market),
+    cachedFreshDeals(market, { mixStores: true, limit: FRESH_ON_HOME }),
+    cachedFreshCount(market),
     getFeatureSwitches(),
   ]);
   // Families sold by several stores come first: those are the ones worth comparing.

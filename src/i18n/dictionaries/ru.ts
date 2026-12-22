@@ -50,6 +50,8 @@ const ru: Dictionary = {
     searchInstead: "Искать «{query}»",
     resultsFor: "Результаты по запросу «{query}»",
     catalogCount: "В нашем каталоге: {count}",
+    brandMissing: "{brand} пока нет на Findy.",
+    brandMissingResults: "Ниже — похожие результаты по вашему запросу.",
     noCatalog: "В каталоге пока нет",
     noCatalogHint: "Прямо сейчас проверяем магазины для вас.",
     liveTitle: "Живой поиск",

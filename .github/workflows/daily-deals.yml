@@ -65,3 +65,13 @@ jobs:
           else
             npm run deals:run
           fi
+      # New deals mean new answers: open the main pages once, so the first visitor does not wait for them.
+      - name: Warm up the site
+        if: steps.guard.outputs.ran != 'yes' && vars.SITE_URL != ''
+        continue-on-error: true
+        env:
+          SITE: ${{ vars.SITE_URL }}
+        run: |
+          for path in "" /deals /fresh $(for c in electronics fashion shoes beauty bags watches jewelry home sports baby toys; do echo "/category/$c"; done); do
+            curl -s -o /dev/null -m 30 -w "%{http_code} %{time_starttransfer}s $path\n" "$SITE/az$path" || true
+          done

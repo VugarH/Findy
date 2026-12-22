@@ -48,6 +48,8 @@ const en = {
     searchInstead: "Search instead for “{query}”",
     resultsFor: "Results for “{query}”",
     catalogCount: "{count} in our catalog",
+    brandMissing: "{brand} isn’t on Findy yet.",
+    brandMissingResults: "Below are results similar to your search.",
     noCatalog: "Nothing in our catalog yet",
     noCatalogHint: "We are checking the stores for you right now.",
     liveTitle: "Live web search",

@@ -3,9 +3,10 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { recordSearchEvent, visitorOf } from "@/modules/analytics/record";
 import { getCurrentUser } from "@/modules/auth/session";
-import { Search, SearchX } from "lucide-react";
+import { Info, Search, SearchX } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { wantedBrandIn } from "@/config/wanted-brands";
 import { LOCALE_TAGS } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
@@ -23,6 +24,7 @@ import {
 } from "@/modules/search/catalog-search";
 import { MIN_QUERY_LENGTH, normalizeQuery } from "@/modules/search/normalize";
 import { correctSearch } from "@/modules/search/terms";
+import { missingBrands } from "@/modules/search/wanted";
 import { getLiveSearchAdapters } from "@/modules/suppliers/registry";
 import type { SupplierScope } from "@/modules/suppliers/types";
 import { FilterDrawerButton, FilterDrawerPanel, FilterDrawerProvider } from "@/components/deals/filter-drawer";
@@ -71,6 +73,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/[lang]/se
   const fixed = corrected ? await searchCatalog(corrected, market, filters.scope) : [];
   const shownQuery = fixed.length > 0 ? corrected! : query;
   const found = fixed.length > 0 ? fixed : asTyped;
+  // A well-known brand we have nothing from: say so, the results below are only similar words.
+  const wanted = wantedBrandIn(query);
+  const [missing] = wanted ? await missingBrands(market, [wanted]).catch(() => []) : [];
   // Recorded as typed and with what the typed words found, so a typo never becomes a suggestion.
   await recordSearch(query, market, asTyped.length, false);
   // Analytics and interests: the search itself, not every filter click on its results.
@@ -144,6 +149,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/[lang]/se
               ? `${t.search.noCatalog}. ${t.search.noCatalogHint}`
               : t.search.noCatalog}
       </p>
+      {missing && (
+        <p role="status" className="mt-3 flex items-start gap-2.5 rounded-xl border border-brand/30 bg-brand-soft px-3.5 py-2.5 text-sm text-ink">
+          <Info className="mt-0.5 size-4 shrink-0 text-brand-strong" aria-hidden />
+          <span>
+            <strong className="font-semibold">{fmt(t.search.brandMissing, { brand: missing.name })}</strong>
+            {found.length > 0 && <> {t.search.brandMissingResults}</>}
+          </span>
+        </p>
+      )}
 
       <FilterDrawerProvider>
         <div className="mt-3 md:mt-5 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">

@@ -49,11 +49,17 @@ export interface DealFilters {
 /**
  * "Best deals": the score, with each further deal from the same store counting
  * a little less (market.deals.storeRepeatFactor), so the lists mix stores. A
- * window function, so it follows whatever filters the query has.
+ * window function, so it follows whatever filters the query has. Scores are whole
+ * numbers, so many are equal: the deeper discount, then the bigger saving, goes
+ * first, and never the name (that made the list alphabetical).
  */
 function bestOrder(market: MarketConfig): SQL[] {
-  const repeat = sql`row_number() over (partition by ${offers.supplierId} order by ${deals.score} desc, ${products.slug}) - 1`;
-  return [desc(sql`${deals.score} * power(${market.deals.storeRepeatFactor}::float8, ${repeat})`), desc(deals.score)];
+  const repeat = sql`row_number() over (partition by ${offers.supplierId} order by ${deals.score} desc, ${deals.realDiscountPct} desc, ${deals.savingsMinor} desc, ${products.slug}) - 1`;
+  return [
+    desc(sql`${deals.score} * power(${market.deals.storeRepeatFactor}::float8, ${repeat})`),
+    desc(deals.realDiscountPct),
+    desc(deals.savingsMinor),
+  ];
 }
 
 const ORDER_BY: Record<Exclude<DealSort, "best">, SQL[]> = {

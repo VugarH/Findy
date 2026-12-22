@@ -20,6 +20,7 @@ import { confirmManualOffers } from "@/modules/catalog/manual-offers";
 import { buildDailyDigest } from "@/modules/digest/service";
 import { postDigest } from "@/modules/telegram/channel";
 import { buildDeals } from "./build";
+import { bumpCatalogVersion } from "./catalog-version";
 import { admitadConfigured, isAdmitadStore } from "@/modules/suppliers/adapters/admitad/adapter";
 import { savePopularCoverage } from "@/modules/catalog/popular";
 import { NOT_A_SEARCH } from "@/modules/search/normalize";
@@ -134,6 +135,8 @@ export async function runDailyPipeline(
     .update(pipelineRuns)
     .set({ status, stats, finishedAt: new Date() })
     .where(eq(pipelineRuns.id, run.id));
+  // The home page also shows when the last run finished.
+  await bumpCatalogVersion();
 
   for (const store of supplierStats.filter((s) => !s.ok)) {
     await log.warn("pipeline", "store.failed", `${store.supplierId}: ${store.error ?? "failed"}`, { runId: run.id, storeId: store.supplierId });

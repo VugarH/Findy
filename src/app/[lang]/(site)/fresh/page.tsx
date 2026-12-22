@@ -7,7 +7,8 @@ import { LOCALE_TAGS } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
 import { getI18n } from "@/i18n/server";
 import { DEFAULT_PAGE_SIZE, MAX_STORES, PAGE_SIZE_COOKIE, PAGE_SIZES, parseDealFilters, STORE_SEPARATOR } from "@/modules/deals/filters";
-import { countFreshDeals, FRESH_SORTS, listFreshDeals, type FreshSort } from "@/modules/deals/fresh";
+import { cachedFreshCount, cachedFreshDeals } from "@/modules/deals/cached";
+import { FRESH_SORTS, type FreshSort } from "@/modules/deals/fresh";
 import { withPageSizeCookie } from "@/modules/deals/page-size";
 import { orderedCategories } from "@/modules/settings/display-order";
 import { getDisplayOrder } from "@/modules/settings/service";
@@ -47,15 +48,15 @@ export default async function VerifiedDiscountsPage({ searchParams }: Props) {
   const sort: FreshSort = (FRESH_SORTS as readonly string[]).includes(sortParam ?? "") ? (sortParam as FreshSort) : "drop";
   // The heading counts every verified discount; the panel and results follow the search and filters.
   const [counts, all, order] = await Promise.all([
-    countFreshDeals(market, { query, categories: selected, stores: selectedStores }),
-    query || selected.length || selectedStores.length ? countFreshDeals(market) : null,
+    cachedFreshCount(market, { query, categories: selected, stores: selectedStores }),
+    query || selected.length || selectedStores.length ? cachedFreshCount(market) : null,
     getDisplayOrder(),
   ]);
   const overall = (all ?? counts).total;
   const total = counts.total;
   const pages = Math.max(1, Math.ceil(total / size));
   const page = Math.min(askedPage, pages);
-  const cards = await listFreshDeals(market, { categories: selected, stores: selectedStores, query, sort, limit: size, offset: (page - 1) * size });
+  const cards = await cachedFreshDeals(market, { categories: selected, stores: selectedStores, query, sort, limit: size, offset: (page - 1) * size });
 
   // The current choices as URL params (defaults left out), with some changed.
   const paramsFor = (patch: { categories?: CategorySlug[]; stores?: string[]; page?: number } = {}) => {

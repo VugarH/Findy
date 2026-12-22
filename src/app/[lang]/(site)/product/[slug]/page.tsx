@@ -15,7 +15,7 @@ import { toMinor } from "@/lib/money";
 import { findMergeTargetSlug } from "@/modules/catalog/merge";
 import { historyInMarketCurrency, onePerStore, toMarketCurrency } from "@/modules/catalog/offer-view";
 import { getProductDetail } from "@/modules/catalog/queries";
-import { storeDiscount } from "@/modules/catalog/summary";
+import { shownDiscount } from "@/modules/catalog/summary";
 import { offerFreshDrop } from "@/modules/deals/fresh-drop";
 import { sameBrand } from "@/modules/catalog/normalizers/fashion";
 import { getFeatureSwitches } from "@/modules/settings/service";
@@ -47,12 +47,12 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/product/[s
   if (!detail) return {};
   // What a shared link shows: the product photo, its best price and where.
   const best = detail.summary?.best;
-  const store = best ? storeDiscount(best) : null;
+  const shown = best ? shownDiscount(best, detail.summary?.deal ?? null) : null;
   const description = best
-    ? fmt(store ? t.meta.productPreviewDeal : t.meta.productPreview, {
+    ? fmt(shown ? t.meta.productPreviewDeal : t.meta.productPreview, {
         price: money(best.landed.totalMinor),
         store: best.supplier.name,
-        pct: store?.pct ?? 0,
+        pct: shown?.pct ?? 0,
       })
     : t.meta.description;
   const image = usableImage(detail.product.imageUrl);
@@ -246,6 +246,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
             <>
               <OfferPanel
                 offer={best}
+                deal={deal}
                 note={dealNote}
                 extraActions={
                   <>
@@ -290,7 +291,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
                   <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                   {fmt(t.product.storeClaim, {
                     store: best.supplier.name,
-                    pct: storeDiscount(best)?.pct ?? deal.discountPct,
+                    pct: shownDiscount(best, deal)?.pct ?? deal.discountPct,
                     days: best.verdict?.historyDays ?? 0,
                     min: market.deals.minHistoryDays,
                   })}

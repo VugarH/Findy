@@ -120,22 +120,41 @@ function judgeDeal(best: OfferView, nextBest: OfferView | undefined, market: Mar
   };
 }
 
-export interface StoreDiscount {
-  /** The store's own discount on its price, in whole percent. */
+export interface ShownDiscount {
+  /** Discount on the store's price, in whole percent. */
   pct: number;
-  /** Landed total at the store's crossed-out price. */
+  /** The price it is discounted from, in the store's currency. */
+  wasPriceMinor: number;
+  /** Landed total at that price. */
   wasLandedMinor: number;
   savingsMinor: number;
+  /** Who says so: the store's crossed-out price, or our own price history. */
+  source: "store" | "history";
 }
 
 /**
- * The discount the store itself shows (its crossed-out price), which is what
- * the site displays on cards and badges. Our own check (DealVerdict.verified,
- * fresh drops) is shown separately, never mixed into this number.
+ * The discount cards and badges show. The store's own crossed-out price when it
+ * has one; when it cut a price without saying so, the price we usually recorded
+ * (only for a deal our history confirms). Never both mixed into one number.
  */
-export function storeDiscount(offer: OfferView): StoreDiscount | null {
+export function shownDiscount(offer: OfferView, deal: DealVerdict | null): ShownDiscount | null {
+  return storeDiscount(offer) ?? (deal?.verified ? historyDiscount(offer) : null);
+}
+
+function historyDiscount(offer: OfferView): ShownDiscount | null {
+  const { verdict, usualLandedMinor } = offer;
+  if (!verdict || usualLandedMinor === null || verdict.usualMinor <= offer.priceMinor) return null;
+  const pct = Math.round(((verdict.usualMinor - offer.priceMinor) / verdict.usualMinor) * 100);
+  const savingsMinor = usualLandedMinor - offer.landed.totalMinor;
+  return pct >= 1 && savingsMinor > 0
+    ? { pct, wasPriceMinor: verdict.usualMinor, wasLandedMinor: usualLandedMinor, savingsMinor, source: "history" }
+    : null;
+}
+
+/** The discount the store itself shows (its crossed-out price). */
+export function storeDiscount(offer: OfferView): ShownDiscount | null {
   if (offer.listPriceMinor === null || offer.listLandedMinor === null || offer.listPriceMinor <= offer.priceMinor) return null;
   const pct = Math.round(((offer.listPriceMinor - offer.priceMinor) / offer.listPriceMinor) * 100);
   const savingsMinor = offer.listLandedMinor - offer.landed.totalMinor;
-  return pct >= 1 && savingsMinor > 0 ? { pct, wasLandedMinor: offer.listLandedMinor, savingsMinor } : null;
+  return pct >= 1 && savingsMinor > 0 ? { pct, wasPriceMinor: offer.listPriceMinor, wasLandedMinor: offer.listLandedMinor, savingsMinor, source: "store" } : null;
 }

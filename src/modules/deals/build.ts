@@ -4,7 +4,7 @@ import { deals, freshDeals } from "@/db/schema";
 import type { MarketConfig } from "@/config/markets";
 import { loadProductsWithOffers } from "@/modules/catalog/offer-view";
 import { usableImage } from "@/config/images";
-import { storeDiscount, summarizeProduct } from "@/modules/catalog/summary";
+import { shownDiscount, summarizeProduct } from "@/modules/catalog/summary";
 import { inStockSizeKeys } from "@/modules/suppliers/sizes";
 import { bumpCatalogVersion } from "./catalog-version";
 import { offerFreshDrop } from "./fresh-drop";
@@ -46,7 +46,7 @@ export async function buildDeals(market: MarketConfig, runId: string, now: Date)
     }
     if (!summary?.deal) return [];
     const { best, deal } = summary;
-    const store = storeDiscount(best);
+    const shown = shownDiscount(best, deal);
     return [
       {
         marketCode: market.code,
@@ -60,12 +60,12 @@ export async function buildDeals(market: MarketConfig, runId: string, now: Date)
         landedMinor: best.landed.totalMinor,
         usualLandedMinor: deal.usualLandedMinor,
         savingsMinor: deal.savingsMinor,
-        breakdown: best.landed,
+        breakdown: { ...best.landed, wasPriceMinor: shown?.wasPriceMinor },
         realDiscountPct: deal.discountPct,
         verified: deal.verified,
         claimedDiscountPct: best.verdict?.claimedDiscountPct ?? null,
-        storeDiscountPct: store?.pct ?? null,
-        storeListLandedMinor: store?.wasLandedMinor ?? null,
+        storeDiscountPct: shown?.pct ?? null,
+        storeListLandedMinor: shown?.wasLandedMinor ?? null,
         bestLocalLandedMinor: summary.bestLocal?.landed.totalMinor ?? null,
         bestGlobalLandedMinor: summary.bestGlobal?.landed.totalMinor ?? null,
         offerCount: summary.offerCount,

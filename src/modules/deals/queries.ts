@@ -175,7 +175,7 @@ export async function listDeals(
       imageUrl: usableImage(product.imageUrl),
       landedMinor: deal.landedMinor,
       itemMinor,
-      usualItemMinor: usualItemMinor(itemMinor, itemPriceMinor, itemListMinor),
+      usualItemMinor: usualItemMinor(itemMinor, itemPriceMinor, deal.breakdown.wasPriceMinor ?? itemListMinor),
       usualLandedMinor: deal.storeListLandedMinor,
       discountPct: deal.storeDiscountPct,
       savingsMinor: deal.storeListLandedMinor === null ? null : deal.storeListLandedMinor - deal.landedMinor,

@@ -49,10 +49,16 @@ describe("Shopify adapter", () => {
   });
 
   it("skips things that are not goods", () => {
-    for (const title of ["$150 Gift Card", "2-Year Extended Warranty", "Certified Refurbished K8", "Free Gift | Keycap"]) {
+    for (const title of ["$150 Gift Card", "2-Year Extended Warranty", "Certified Refurbished K8", "Free Gift | Keycap", "Used devices (Others)", "Dock (B-Stock)", "The Price difference", "9999 -  Test Product", "SwitchBot Other 4", "Other"]) {
       expect(toRawOffer({ ...product, title }, store)).toBeNull();
     }
     expect(toRawOffer({ ...product, variants: [{ ...product.variants[1], price: "1.00" }] }, store)).toBeNull();
+  });
+
+  it("keeps real products with similar words", () => {
+    for (const title of ["Grandma Used Bag", "Nike Dunk Low Protro Draft Pack", "Mother Jeans", "Another Day Tee", "The Other Side Hoodie"]) {
+      expect(toRawOffer({ ...product, title }, store)).not.toBeNull();
+    }
   });
 
   it("uses the vendor as brand in multi-brand stores", () => {

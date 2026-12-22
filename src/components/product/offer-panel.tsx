@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown, ChevronRight, Store, Truck } from "lucide-react";
 import type { OfferView } from "@/modules/catalog/offer-view";
-import { storeDiscount } from "@/modules/catalog/summary";
+import { shownDiscount, type DealVerdict } from "@/modules/catalog/summary";
 import { shownPrice, usualItemMinor } from "@/modules/catalog/price-parts";
 import { getI18n } from "@/i18n/server";
 import { fmt } from "@/i18n/format";
@@ -13,6 +13,8 @@ import { scopeLabel } from "@/i18n/scope-label";
 
 interface Props {
   offer: OfferView;
+  /** Whether this offer is a deal, and who confirms it. */
+  deal: DealVerdict | null;
   /** One line under the price: verified discount, the store's own claim, or not a deal. */
   note?: ReactNode;
   /** Between the store line and the buttons, e.g. the sizes. */
@@ -26,17 +28,17 @@ interface Props {
  * cost breakdown is folded away under one line, since most people only need
  * the total.
  */
-export async function OfferPanel({ offer, note, children, extraActions }: Props) {
+export async function OfferPanel({ offer, deal, note, children, extraActions }: Props) {
   const { t, money, href } = await getI18n();
 
   const { landed, supplier } = offer;
-  // The store's own discount; our own check is the note under the price.
-  const before = storeDiscount(offer);
+  // The store's own discount, else the one from our history; our check is the note under the price.
+  const before = shownDiscount(offer, deal);
   // The store's price big, its crossed-out price and percent beside it, what delivery and customs add below.
   const price = shownPrice({
     totalMinor: landed.totalMinor,
     itemMinor: landed.itemMinor,
-    usualItemMinor: before ? usualItemMinor(landed.itemMinor, offer.priceMinor, offer.listPriceMinor) : null,
+    usualItemMinor: before ? usualItemMinor(landed.itemMinor, offer.priceMinor, before.wasPriceMinor) : null,
     usualTotalMinor: before?.wasLandedMinor ?? null,
   });
   const storeDiscounted = offer.listPriceMinor !== null && offer.listPriceMinor > offer.priceMinor;
@@ -120,7 +122,7 @@ export async function OfferPanel({ offer, note, children, extraActions }: Props)
           </div>
           {before && (
             <p className="pt-1 text-xs text-muted">
-              {fmt(t.product.wasStore, { store: supplier.name })}
+              {fmt(before.source === "store" ? t.product.wasStore : t.product.wasInOurChecks, { store: supplier.name })}
             </p>
           )}
         </dl>

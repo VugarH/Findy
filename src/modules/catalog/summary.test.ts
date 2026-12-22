@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { azMarket } from "@/config/markets/az";
 import type { OfferView, ProductWithOffers } from "./offer-view";
-import { storeDiscount, summarizeProduct } from "./summary";
+import { shownDiscount, storeDiscount, summarizeProduct } from "./summary";
 
 const offer = (patch: Partial<OfferView>): OfferView =>
   ({
@@ -18,8 +18,10 @@ describe("storeDiscount", () => {
   it("is the store's own discount on its price, with the total at its crossed-out price", () => {
     expect(storeDiscount(offer({ listPriceMinor: 4_000, listLandedMinor: 15_000 }))).toEqual({
       pct: 50,
+      wasPriceMinor: 4_000,
       wasLandedMinor: 15_000,
       savingsMinor: 5_000,
+      source: "store",
     });
   });
 
@@ -31,6 +33,25 @@ describe("storeDiscount", () => {
   it("is null when the store shows no discount", () => {
     expect(storeDiscount(offer({}))).toBeNull();
     expect(storeDiscount(offer({ listPriceMinor: 2_000, listLandedMinor: 10_000 }))).toBeNull();
+  });
+});
+
+describe("shownDiscount", () => {
+  const verdict = { historyDays: 60, usualMinor: 2_500, realDiscountPct: 20 } as OfferView["verdict"];
+  const quietCut = offer({ usualLandedMinor: 12_000, verdict });
+  const verified = { verified: true } as Parameters<typeof shownDiscount>[1];
+
+  it("uses our history when the store cut its price without showing it", () => {
+    expect(shownDiscount(quietCut, verified)).toMatchObject({ pct: 20, wasPriceMinor: 2_500, wasLandedMinor: 12_000, source: "history" });
+  });
+
+  it("prefers the store's own discount", () => {
+    expect(shownDiscount(offer({ ...quietCut, listPriceMinor: 4_000, listLandedMinor: 15_000 }), verified)).toMatchObject({ pct: 50, source: "store" });
+  });
+
+  it("shows nothing our history does not confirm", () => {
+    expect(shownDiscount(quietCut, null)).toBeNull();
+    expect(shownDiscount(quietCut, { verified: false } as Parameters<typeof shownDiscount>[1])).toBeNull();
   });
 });
 

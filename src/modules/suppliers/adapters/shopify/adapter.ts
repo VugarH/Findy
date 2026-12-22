@@ -51,7 +51,9 @@ const MAX_PAGES = 4;
 const LIST_PATH = "/products.json";
 
 /** Things a store lists as "products" that are not goods anyone compares prices on. */
-const NOT_A_PRODUCT = /gift\s?card|e-?gift|warranty|protection plan|insurance|reservation|deposit|donation|free gift|\bsample\b|shipping fee|price adjust|replacement part|refurbished|renewed|spare part|scratch and dent|open[- ]box|pre-?owned|membership|app only|live only|lensadvizor/i;
+const NOT_A_PRODUCT = /gift\s?card|e-?gift|warranty|protection plan|insurance|reservation|deposit|donation|free gift|\bsample\b|shipping fee|price adjust|replacement part|refurbished|renewed|spare part|scratch and dent|open[- ]box|pre-?owned|membership|app only|live only|lensadvizor|used devices?\b|\bb-stock\b|price difference|test product/i;
+/** Hidden entries stores keep for special payments, with no name of their own: "SwitchBot Other 4". */
+const NAMELESS = /^(?:\S+\s+)?others?(?:\s+\d+)?$/i;
 const MIN_PRICE = 3;
 
 interface ShopifyVariant {
@@ -80,7 +82,7 @@ export interface ShopifyProduct {
 }
 
 export function toRawOffer(product: ShopifyProduct, store: ShopifyStore): RawOffer | null {
-  if (!product.title || NOT_A_PRODUCT.test(`${product.title} ${product.product_type}`)) return null;
+  if (!product.title || NOT_A_PRODUCT.test(`${product.title} ${product.product_type}`) || NAMELESS.test(product.title.trim())) return null;
 
   // One offer per product: the cheapest variant that can actually be bought.
   const byPrice = [...product.variants].sort((a, b) => Number(a.price) - Number(b.price));

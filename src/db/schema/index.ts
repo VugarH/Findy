@@ -206,6 +206,8 @@ export interface LandedBreakdown {
   feeMinor: number;
   totalMinor: number;
   shippingEstimated: boolean;
+  /** The crossed-out price the card shows, in the store's currency (summary.ts `shownDiscount`). */
+  wasPriceMinor?: number;
 }
 
 /** The published deal catalog. Rebuilt for a market by every pipeline run. */
